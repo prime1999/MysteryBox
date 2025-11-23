@@ -10,7 +10,7 @@ import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
 contract DeployMysteryBox is Script {
     function run() external returns (MysteryBox, HelperConfig) {
         // get the nft svg
-        string memory boxSvg = vm.readFile("../images/mysteryBox.svg");
+        string memory boxSvg = vm.readFile("images/mysteryBox.svg");
         // deploy the helper config
         HelperConfig helperConfig = new HelperConfig();
         // deploy the Add consumer contract
