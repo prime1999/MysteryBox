@@ -2,9 +2,9 @@
 
 pragma solidity ^0.8.19;
 
-import {Script} from "forge-std/Script.sol";
+import {Script, console2} from "forge-std/Script.sol";
 import {HelperConfig} from "./HelperConfig.s.sol";
-import {VRFCoordinatorV2Mock} from ".././lib/chainlink-brownie-contracts/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2Mock.sol";
+import {VRFCoordinatorV2_5Mock} from ".././lib/chainlink-brownie-contracts/contracts/src/v0.8/vrf/mocks/VRFCoordinatorV2_5Mock.sol";
 import {DevOpsTools} from "lib/foundry-devops/src/DevOpsTools.sol";
 import {console} from "forge-std/console.sol";
 import {LinkToken} from "../test/mocks/LinkToken.sol";
@@ -31,9 +31,11 @@ contract CreateSubscription is Script {
     ) public returns (uint64, address) {
         console.log("Creating subscription on chainId: ", block.chainid);
         vm.startBroadcast(account);
+        console.log(account);
         // call the createSubscription from the VRF mock to get the subId (only when on a local chain)
-        uint256 subId = VRFCoordinatorV2Mock(vrfCoordinatorV2_5)
+        uint256 subId = VRFCoordinatorV2_5Mock(vrfCoordinatorV2_5)
             .createSubscription();
+        console2.log(subId);
         vm.stopBroadcast();
         console.log("Your subscription Id is: ", subId);
         console.log("Please update the subscriptionId in HelperConfig.s.sol");
@@ -57,20 +59,21 @@ contract AddConsumer is Script {
         console.log("Using vrfCoordinator: ", vrfCoordinator);
         console.log("On ChainID: ", block.chainid);
         console.log("Account: ", account);
+        console.log("Subscription Id: ", subId);
         (
-            ,
-            ,
-            // balance
-            // reqCount
-            address owner, // consumers
-
-        ) = VRFCoordinatorV2Mock(vrfCoordinator).getSubscription(uint64(subId)); // get the sub with the subId
-
+            uint96 balance, // 1. LINK balance
+            uint96 nativeBalance, // 2. ETH/Native balance (This is likely the missing component in V2)
+            uint64 reqCount, // 3. Request count
+            address owner, // 4. Subscription owner
+            address[] memory consumers // 5. List of authorized consumers
+        ) = VRFCoordinatorV2_5Mock(vrfCoordinator).getSubscription(
+                uint64(subId)
+            );
         console.log("Subscription owner is:", owner);
 
         vm.startBroadcast(account);
         // call the add consumer on the VRF mock
-        VRFCoordinatorV2Mock(vrfCoordinator).addConsumer(
+        VRFCoordinatorV2_5Mock(vrfCoordinator).addConsumer(
             uint64(subId),
             contractToAddToVrf
         );
@@ -140,7 +143,7 @@ contract FundSubscription is Script {
         console.log("On ChainID: ", block.chainid);
         if (block.chainid == LOCAL_CHAIN_ID) {
             vm.startBroadcast(account);
-            VRFCoordinatorV2Mock(vrfCoordinatorV2_5).fundSubscription(
+            VRFCoordinatorV2_5Mock(vrfCoordinatorV2_5).fundSubscription(
                 uint64(subId),
                 FUND_AMOUNT
             );

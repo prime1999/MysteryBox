@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
+import {console2 as console} from "forge-std/console2.sol";
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {VRFConsumerBaseV2Plus} from "@chainlink/contracts/src/v0.8/vrf/dev/VRFConsumerBaseV2Plus.sol";
 import {VRFV2PlusClient} from "@chainlink/contracts/src/v0.8/vrf/dev/libraries/VRFV2PlusClient.sol";
@@ -114,7 +115,7 @@ contract MysteryBox is
         emit MysteryBoxEnter(msg.sender);
     }
 
-    // for the contract to automatically check the contrcat for when to start a lottery
+    // for the contract to automatically check the contract for when to start a lottery
     function checkUpkeep(
         bytes memory /* checkData */
     )
@@ -178,11 +179,25 @@ contract MysteryBox is
     // check the user that got the number correctly
     // after getting the user, then give the user the nft
     function fulfillRandomWords(
-        uint256,
-        /* requestId */ uint256[] calldata randomWords
+        uint256 /* requestId */,
+        uint256[] calldata randomWords
     ) internal override {
         // get the index of the winner
+        console.log("s_cardNumbers length:", s_cardNumbers.length);
+        for (uint i = 0; i < s_cardNumbers.length; i++) {
+            console.log("Card number", i, "=", s_cardNumbers[i]);
+            console.log(
+                "Owner",
+                i,
+                "=",
+                mysteryBoxNumberToUser[s_cardNumbers[i]]
+            );
+        }
+
         uint256 winningNumberIndex = randomWords[0] % s_cardNumbers.length;
+        console.log("Random number:", randomWords[0]);
+        console.log("Winning index:", winningNumberIndex);
+
         // get the number itself
         uint256 winningIndexNumber = s_cardNumbers[winningNumberIndex];
         // get the number owner
@@ -192,6 +207,7 @@ contract MysteryBox is
         for (uint256 i = 0; i < s_cardNumbers.length; i++) {
             delete mysteryBoxNumberToUser[s_cardNumbers[i]];
         }
+        delete s_cardNumbers;
         s_players = new address payable[](0);
         s_cardNumbers = new uint256[](0);
         s_lastTimeStamp = block.timestamp;
@@ -260,5 +276,17 @@ contract MysteryBox is
 
     function getNumWords() public pure returns (uint32) {
         return NUM_WORDS;
+    }
+
+    function getPlayerAt(uint256 index) public view returns (address) {
+        return s_players[index];
+    }
+
+    function getNumberOfPlayers() public view returns (uint256) {
+        return s_players.length;
+    }
+
+    function getRecentWinner() public view returns (address) {
+        return s_recentWinner;
     }
 }
